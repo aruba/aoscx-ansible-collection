@@ -122,7 +122,8 @@ options:
     description: >
       Configures REST version, default version is 10.04, but 10.08, 10.09 or
       10.16 can be used in a specific host or globaly if it is set as an
-      environment variable. The MACsec modules require 10.16.
+      environment variable. Version 10.16 is required for IP SLA track
+      objects and MACsec modules.
     default: '10.04'
     env:
       - name: ANSIBLE_AOSCX_REST_VERSION
@@ -209,9 +210,12 @@ class Connection(NetworkConnectionBase):
             self.use_proxy = self.get_option("use_proxy")
             rest_version = self.get_option("rest_version")
             if rest_version not in ["10.04", "10.08", "10.09", "10.16"]:
-                raise AnsibleConnectionFailure("Invalid REST version: %s"
-                                               % rest_version)
-            self.base_url = "https://{0}/rest/v{1}/".format(switchip, rest_version)
+                raise AnsibleConnectionFailure(
+                    "Invalid REST version: %s" % rest_version
+                )
+            self.base_url = "https://{0}/rest/v{1}/".format(
+                switchip, rest_version
+            )
             # Set Credentials
             self.__username = username
             self.__password = password
