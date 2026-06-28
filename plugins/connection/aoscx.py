@@ -122,7 +122,8 @@ options:
     description: >
       Configures REST version, default version is 10.04, but 10.08, 10.09 or
       10.16 can be used in a specific host or globaly if it is set as an
-      environment variable. Version 10.16 is required for IP SLA track
+      environment variable. REST version 10.13 is required for IPFIX and
+      Traffic Insight modules. Version 10.16 is required for IP SLA track
       objects and MACsec modules.
     default: '10.04'
     env:
@@ -209,7 +210,13 @@ class Connection(NetworkConnectionBase):
             password = self.get_option("password")
             self.use_proxy = self.get_option("use_proxy")
             rest_version = self.get_option("rest_version")
-            if rest_version not in ["10.04", "10.08", "10.09", "10.16"]:
+            if rest_version not in [
+                "10.04",
+                "10.08",
+                "10.09",
+                "10.13",
+                "10.16",
+            ]:
                 raise AnsibleConnectionFailure(
                     "Invalid REST version: %s" % rest_version
                 )
