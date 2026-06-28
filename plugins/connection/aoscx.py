@@ -124,7 +124,7 @@ options:
       10.16 can be used in a specific host or globaly if it is set as an
       environment variable. REST version 10.13 is required for IPFIX and
       Traffic Insight modules. Version 10.16 is required for IP SLA track
-      objects and MACsec modules.
+      objects, MACsec modules, Port Access, and AAA server modules.
     default: '10.04'
     env:
       - name: ANSIBLE_AOSCX_REST_VERSION
