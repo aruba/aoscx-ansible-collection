@@ -121,10 +121,10 @@ options:
   rest_version:
     description: >
       Configures REST version, default version is 10.04, but 10.08, 10.09,
-      10.13, 10.16, or 10.17 can be used in a specific host or globaly if it
-      is set as an environment variable. REST version 10.13 is required for
-      IPFIX and Traffic Insight modules. Version 10.16 is required for IP SLA
-      track objects, MACsec modules, Port Access, and AAA server modules.
+      10.13, 10.16, 10.17, or latest can be used in a specific host or globaly
+      if it is set as an environment variable. REST version 10.13 is required
+      for IPFIX and Traffic Insight modules. Version 10.16 is required for IP
+      SLA track objects, MACsec modules, Port Access, and AAA server modules.
     default: '10.04'
     env:
       - name: ANSIBLE_AOSCX_REST_VERSION
@@ -217,13 +217,17 @@ class Connection(NetworkConnectionBase):
                 "10.13",
                 "10.16",
                 "10.17",
+                "latest",
             ]:
                 raise AnsibleConnectionFailure(
                     "Invalid REST version: %s" % rest_version
                 )
-            self.base_url = "https://{0}/rest/v{1}/".format(
-                switchip, rest_version
+            _prefix = (
+                rest_version
+                if rest_version == "latest"
+                else "v{0}".format(rest_version)
             )
+            self.base_url = "https://{0}/rest/{1}/".format(switchip, _prefix)
             # Set Credentials
             self.__username = username
             self.__password = password
