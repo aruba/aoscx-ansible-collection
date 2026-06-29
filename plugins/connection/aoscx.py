@@ -120,9 +120,9 @@ options:
       - name: ansible_persistent_log_messages
   rest_version:
     description: >
-      Configures REST version, default version is 10.04, but 10.08, 10.09 or
-      10.16 can be used in a specific host or globaly if it is set as an
-      environment variable. REST version 10.13 is required for IPFIX and
+      Configures REST version, default version is 10.04, but 10.08, 10.09,
+      10.13 or 10.16 can be used in a specific host or globaly if it is set as
+      an environment variable. REST version 10.13 is required for IPFIX and
       Traffic Insight modules. Version 10.16 is required for IP SLA track
       objects, MACsec modules, Port Access, and AAA server modules.
     default: '10.04'
