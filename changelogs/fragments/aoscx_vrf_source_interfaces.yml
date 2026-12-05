@@ -1,0 +1,2 @@
+minor_changes:
+  - aoscx_vrf - Add the ``source_interfaces`` option to set or remove the interface used as source of the packets sent by each protocol (CLI ``ip source-interface <protocol> interface <name> [vrf <vrf>]``). Protocols that are not listed are left unchanged. It requires a pyaoscx version providing ``Vrf.merge_source_interfaces()``.

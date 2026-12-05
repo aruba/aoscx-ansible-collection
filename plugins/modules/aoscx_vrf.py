@@ -23,7 +23,8 @@ short_description: Manage VRF configuration on AOS-CX
 description: >
   This module provides configuration management of VRFs on AOS-CX devices.
   It can also manage the VRF route distinguisher and the import/export route
-  targets per address family (EVPN, IPv4 unicast and IPv6 unicast).
+  targets per address family (EVPN, IPv4 unicast and IPv6 unicast), and the
+  source interface used by each protocol.
 author: Aruba Networks (@ArubaNetworks)
 notes:
   - EVPN route targets are stored on the VRF itself, IPv4/IPv6 unicast route
@@ -32,6 +33,9 @@ notes:
   - Route target order and duplicates are ignored when checking idempotency.
   - Updating IPv4/IPv6 unicast route targets on an existing address family
     requires a pyaoscx release that includes the VrfAddressFamily PUT fix.
+  - O(source_interfaces) requires a pyaoscx release providing
+    C(Vrf.merge_source_interfaces()) and a switch firmware that supports the
+    C(source_interface) attribute of the VRF.
 options:
   name:
     description: The name of the VRF
@@ -76,6 +80,77 @@ options:
           - Replaces the export list for this family. Use an empty list to clear it or omit it to preserve it.
         type: list
         elements: str
+  source_interfaces:
+    description:
+      - Interface used as source of the packets sent by each protocol (CLI
+        C(ip source-interface <protocol> interface <name> [vrf <vrf>]), and
+        C(ipv6 source-interface <protocol> interface <name> [vrf <vrf>]) for
+        the protocols ending with C(_ipv6)).
+      - Protocols that are not listed are left unchanged.
+      - Specify each protocol at most once.
+      - Used only with O(state=create).
+    type: list
+    elements: dict
+    suboptions:
+      protocol:
+        description:
+          - Protocol, as named by the REST API.
+          - V(all) applies to the protocols without a source interface for IPv4 and V(all_ipv6) for IPv6.
+        required: true
+        type: str
+        choices:
+          - all
+          - all_ipv6
+          - central
+          - central_ipv6
+          - cx_assistant
+          - dhcp_relay
+          - dhcp_relay_ipv6
+          - dns
+          - dns_ipv6
+          - http
+          - http_ipv6
+          - ipfix
+          - ipfix_ipv6
+          - ipsla
+          - mist
+          - mist_ipv6
+          - ntp
+          - ntp_ipv6
+          - ptp
+          - radius
+          - radius_ipv6
+          - sflow
+          - sflow_ipv6
+          - sftp_and_scp
+          - sftp_and_scp_ipv6
+          - simplivity
+          - snmp_response
+          - snmp_response_ipv6
+          - snmp_trap
+          - snmp_trap_ipv6
+          - ssh_client
+          - ssh_client_ipv6
+          - syslog
+          - syslog_ipv6
+          - tacacs
+          - tacacs_ipv6
+          - tftp
+          - tftp_ipv6
+          - ubt
+          - ubt_ipv6
+      interface:
+        description:
+          - Name of the interface to use as source, for example V(loopback0), V(vlan10) or V(1/1/1).
+          - Required with O(source_interfaces[].state=create).
+        type: str
+      state:
+        description: Set the source interface of the protocol, or remove it.
+        choices:
+          - create
+          - delete
+        default: create
+        type: str
 """
 
 EXAMPLES = """
@@ -134,6 +209,29 @@ EXAMPLES = """
       - address_family: evpn
         export_route_targets: []
 
+# Equivalent CLI:
+#   ip source-interface all interface loopback0
+#   ipv6 source-interface all interface loopback0
+- name: Use loopback0 as source interface of the default VRF
+  arubanetworks.aoscx.aoscx_vrf:
+    name: default
+    source_interfaces:
+      - protocol: all
+        interface: loopback0
+      - protocol: all_ipv6
+        interface: loopback0
+
+# Equivalent CLI:
+#   ip source-interface ntp interface vlan10 vrf mgmt
+- name: Set and remove source interfaces, keep the others
+  arubanetworks.aoscx.aoscx_vrf:
+    name: mgmt
+    source_interfaces:
+      - protocol: ntp
+        interface: vlan10
+      - protocol: syslog
+        state: delete
+
 - name: Delete a VRF
   aoscx_vrf:
     name: red
@@ -146,6 +244,49 @@ from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.arubanetworks.aoscx.plugins.module_utils.aoscx_pyaoscx import (  # NOQA
     get_pyaoscx_session,
 )
+
+SOURCE_INTERFACE_PROTOCOLS = [
+    "all",
+    "all_ipv6",
+    "central",
+    "central_ipv6",
+    "cx_assistant",
+    "dhcp_relay",
+    "dhcp_relay_ipv6",
+    "dns",
+    "dns_ipv6",
+    "http",
+    "http_ipv6",
+    "ipfix",
+    "ipfix_ipv6",
+    "ipsla",
+    "mist",
+    "mist_ipv6",
+    "ntp",
+    "ntp_ipv6",
+    "ptp",
+    "radius",
+    "radius_ipv6",
+    "sflow",
+    "sflow_ipv6",
+    "sftp_and_scp",
+    "sftp_and_scp_ipv6",
+    "simplivity",
+    "snmp_response",
+    "snmp_response_ipv6",
+    "snmp_trap",
+    "snmp_trap_ipv6",
+    "ssh_client",
+    "ssh_client_ipv6",
+    "syslog",
+    "syslog_ipv6",
+    "tacacs",
+    "tacacs_ipv6",
+    "tftp",
+    "tftp_ipv6",
+    "ubt",
+    "ubt_ipv6",
+]
 
 
 def get_argument_spec():
@@ -179,6 +320,24 @@ def get_argument_spec():
                 ["import_route_targets", "export_route_targets"],
             ],
         },
+        "source_interfaces": {
+            "type": "list",
+            "elements": "dict",
+            "options": {
+                "protocol": {
+                    "type": "str",
+                    "required": True,
+                    "choices": SOURCE_INTERFACE_PROTOCOLS,
+                },
+                "interface": {"type": "str"},
+                "state": {
+                    "type": "str",
+                    "default": "create",
+                    "choices": ["create", "delete"],
+                },
+            },
+            "required_if": [["state", "create", ["interface"]]],
+        },
     }
     return argument_spec
 
@@ -198,6 +357,20 @@ def family_targets(ansible_module):
             if entry[key] is not None
         }
     return families
+
+
+def source_interface_changes(ansible_module):
+    changes = {}
+    for entry in ansible_module.params["source_interfaces"] or []:
+        protocol = entry["protocol"]
+        if protocol in changes:
+            ansible_module.fail_json(
+                msg="Duplicate source interface protocol: " + protocol
+            )
+        changes[protocol] = (
+            entry["interface"] if entry["state"] == "create" else None
+        )
+    return changes
 
 
 def apply_configuration(resource, desired, check_mode):
@@ -221,14 +394,30 @@ def apply_configuration(resource, desired, check_mode):
     return resource.apply()
 
 
-def configure_vrf(vrf, rd, families, check_mode, result):
+def configure_vrf(vrf, rd, families, source_interfaces, check_mode, result):
     desired = {} if rd is None else {"rd": rd}
+    if source_interfaces:
+        # A firmware that does not know the attribute does not return it and
+        # PUT would silently ignore it.
+        if vrf.materialized and "source_interface" not in vrf.config_attrs:
+            from pyaoscx.exceptions.unsupported_capability_error import (
+                UnsupportedCapabilityError,
+            )
+
+            raise UnsupportedCapabilityError(
+                "Source interfaces are not supported by this switch firmware"
+            )
+        desired["source_interface"] = vrf.merge_source_interfaces(
+            source_interfaces
+        )
     # EVPN is configured on the VRF; unicast targets are child resources.
     desired.update(
         ("evpn_" + key, value)
         for key, value in families.get("evpn", {}).items()
     )
-    existing = {family.address_family: family for family in vrf.address_families}
+    existing = {
+        family.address_family: family for family in vrf.address_families
+    }
     result["changed"] = apply_configuration(vrf, desired, check_mode)
 
     for name, targets in families.items():
@@ -259,6 +448,9 @@ def main():
     vrf_name = ansible_module.params["name"]
     state = ansible_module.params["state"]
     families = family_targets(ansible_module) if state == "create" else {}
+    source_interfaces = (
+        source_interface_changes(ansible_module) if state == "create" else {}
+    )
 
     result = dict(changed=False)
 
@@ -277,6 +469,11 @@ def main():
         )
     Vrf = session.api.get_module_class(session, "Vrf")
     vrf = Vrf(session, vrf_name)
+    if source_interfaces and not hasattr(vrf, "merge_source_interfaces"):
+        ansible_module.fail_json(
+            msg="The option source_interfaces requires a pyaoscx version "
+            "providing Vrf.merge_source_interfaces()"
+        )
 
     try:
         vrf.get()
@@ -331,6 +528,7 @@ def main():
                 vrf,
                 ansible_module.params["rd"],
                 families,
+                source_interfaces,
                 ansible_module.check_mode,
                 result,
             )

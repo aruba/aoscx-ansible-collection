@@ -13,6 +13,8 @@ from pyaoscx.rest.v10_16.api import v10_16
 VRF_PATH = "system/vrfs/CAMPUS"
 FAMILIES_PATH = VRF_PATH + "/vrf_address_families"
 RD = "10.140.253.13:20000"
+LOOPBACK0 = "/rest/v10.16/system/interfaces/loopback0"
+LOOPBACK1 = "/rest/v10.16/system/interfaces/loopback1"
 EVPN = {
     "address_family": "evpn",
     "export_route_targets": ["1:1", "65001:20000"],
@@ -83,7 +85,12 @@ def switch(monkeypatch):
 
     monkeypatch.setattr(basic.AnsibleModule, "exit_json", finish)
     monkeypatch.setattr(basic.AnsibleModule, "fail_json", fail)
-    session = SimpleNamespace(api=v10_16(), connected=True, request=request)
+    session = SimpleNamespace(
+        api=v10_16(),
+        connected=True,
+        request=request,
+        resource_prefix="/rest/v10.16/",
+    )
     monkeypatch.setattr(aoscx_vrf, "get_pyaoscx_session", lambda _: session)
     monkeypatch.setattr(
         vrf,
@@ -211,4 +218,106 @@ def test_read_failure_is_not_treated_as_missing_vrf(switch, path, code):
     state.vrf = {"name": "CAMPUS"}
     state.errors[path] = code
     assert str(code) in run(rd=RD)["msg"]
+    assert not state.writes
+
+
+def test_create_vrf_with_source_interfaces(switch):
+    state, run = switch
+    sources = [
+        {"protocol": "all", "interface": "loopback0"},
+        {"protocol": "ntp", "interface": "1/1/1"},
+        {"protocol": "dns", "state": "delete"},
+    ]
+    assert run(source_interfaces=sources, _ansible_check_mode=True) == {
+        "changed": True
+    }
+    assert not state.writes
+    assert run(source_interfaces=sources) == {"changed": True}
+    assert state.writes == [
+        (
+            "POST",
+            "system/vrfs",
+            {
+                "name": "CAMPUS",
+                "source_interface": {
+                    "all": LOOPBACK0,
+                    "ntp": "/rest/v10.16/system/interfaces/1%2F1%2F1",
+                },
+            },
+        ),
+    ]
+
+
+def test_update_source_interfaces_keeps_the_other_protocols(switch):
+    state, run = switch
+    state.vrf = {
+        "name": "CAMPUS",
+        "rd": RD,
+        "source_interface": {"ntp": LOOPBACK0, "dns": LOOPBACK0},
+    }
+    sources = [
+        {"protocol": "ntp", "interface": "loopback1"},
+        {"protocol": "dns", "state": "delete"},
+        {"protocol": "syslog", "state": "delete"},
+        {"protocol": "tftp", "interface": "loopback0"},
+    ]
+    assert run(source_interfaces=sources, _ansible_check_mode=True) == {
+        "changed": True
+    }
+    assert not state.writes
+    assert run(source_interfaces=sources) == {"changed": True}
+    assert state.writes == [
+        (
+            "PUT",
+            VRF_PATH,
+            {
+                "rd": RD,
+                "source_interface": {"ntp": LOOPBACK1, "tftp": LOOPBACK0},
+            },
+        ),
+    ]
+    state.writes.clear()
+    assert run(source_interfaces=sources) == {"changed": False}
+    assert run(source_interfaces=sources, _ansible_check_mode=True) == {
+        "changed": False
+    }
+    assert not state.writes
+
+
+def test_source_interfaces_with_a_firmware_that_ignores_them(switch):
+    state, run = switch
+    state.vrf = {"name": "CAMPUS"}
+    result = run(
+        source_interfaces=[{"protocol": "all", "interface": "loopback0"}]
+    )
+    assert result["failed"]
+    assert "not supported" in result["msg"]
+    assert not state.writes
+
+
+def test_source_interfaces_with_an_old_pyaoscx(switch, monkeypatch):
+    state, run = switch
+    monkeypatch.delattr(vrf.Vrf, "merge_source_interfaces")
+    result = run(
+        source_interfaces=[{"protocol": "all", "interface": "loopback0"}]
+    )
+    assert result["failed"]
+    assert "pyaoscx" in result["msg"]
+    assert not state.writes
+
+
+@pytest.mark.parametrize(
+    "sources",
+    [
+        [{"protocol": "all"}],
+        [{"protocol": "invalid", "interface": "loopback0"}],
+        [
+            {"protocol": "all", "interface": "loopback0"},
+            {"protocol": "all", "state": "delete"},
+        ],
+    ],
+)
+def test_invalid_source_interfaces_fail_without_writes(switch, sources):
+    state, run = switch
+    assert run(source_interfaces=sources)["failed"]
     assert not state.writes

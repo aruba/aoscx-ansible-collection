@@ -1,4 +1,4 @@
-# Integration tests for the aoscx_vrf module (RD and route targets).
+# Integration tests for the aoscx_vrf module (RD, route targets and source interfaces).
 #
 # Run with:
 #   ansible-test integration aoscx_vrf --venv
@@ -83,6 +83,63 @@
   ansible.builtin.assert:
     that:
       - clear_result is changed
+
+- name: Set source interfaces (check mode)
+  arubanetworks.aoscx.aoscx_vrf:
+    name: ANSIBLE_IT_VRF
+    source_interfaces:
+      - protocol: all
+        interface: "{{ aoscx_it_source_interface | default('loopback0') }}"
+      - protocol: ntp
+        interface: "{{ aoscx_it_source_interface | default('loopback0') }}"
+  check_mode: true
+  register: source_check_result
+
+- name: Assert check mode reports a change
+  ansible.builtin.assert:
+    that:
+      - source_check_result is changed
+
+- name: Set source interfaces
+  arubanetworks.aoscx.aoscx_vrf:
+    name: ANSIBLE_IT_VRF
+    source_interfaces:
+      - protocol: all
+        interface: "{{ aoscx_it_source_interface | default('loopback0') }}"
+      - protocol: ntp
+        interface: "{{ aoscx_it_source_interface | default('loopback0') }}"
+  register: source_result
+
+- name: Assert source interfaces changed
+  ansible.builtin.assert:
+    that:
+      - source_result is changed
+
+- name: Set the same source interfaces again
+  arubanetworks.aoscx.aoscx_vrf:
+    name: ANSIBLE_IT_VRF
+    source_interfaces:
+      - protocol: ntp
+        interface: "{{ aoscx_it_source_interface | default('loopback0') }}"
+  register: source_idem_result
+
+- name: Assert re-apply did not change
+  ansible.builtin.assert:
+    that:
+      - source_idem_result is not changed
+
+- name: Remove one source interface
+  arubanetworks.aoscx.aoscx_vrf:
+    name: ANSIBLE_IT_VRF
+    source_interfaces:
+      - protocol: ntp
+        state: delete
+  register: source_delete_result
+
+- name: Assert removal changed
+  ansible.builtin.assert:
+    that:
+      - source_delete_result is changed
 
 - name: Delete the VRF
   arubanetworks.aoscx.aoscx_vrf:

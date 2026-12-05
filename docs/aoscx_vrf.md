@@ -3,7 +3,7 @@
 description: This module provides configuration management of VRFs on AOS-CX
 devices. It can also manage the VRF route distinguisher (RD) and the
 import/export route targets (RT) per address family (EVPN, IPv4 unicast and
-IPv6 unicast).
+IPv6 unicast), and the source interface used by each protocol.
 
 ##### ARGUMENTS
 
@@ -51,11 +51,82 @@ IPv6 unicast).
           - Replaces the export list for this family. Use an empty list to clear it or omit it to preserve it.
         type: list
         elements: str
+  source_interfaces:
+    description:
+      - Interface used as source of the packets sent by each protocol (CLI
+        `ip source-interface <protocol> interface <name> [vrf <vrf>]`, and
+        `ipv6 source-interface <protocol> interface <name> [vrf <vrf>]` for
+        the protocols ending with _ipv6).
+      - Protocols that are not listed are left unchanged.
+      - Specify each protocol at most once.
+      - Used only with state=create.
+    type: list
+    elements: dict
+    suboptions:
+      protocol:
+        description:
+          - Protocol, as named by the REST API.
+          - all applies to the protocols without a source interface for IPv4 and all_ipv6 for IPv6.
+        required: true
+        type: str
+        choices:
+          - all
+          - all_ipv6
+          - central
+          - central_ipv6
+          - cx_assistant
+          - dhcp_relay
+          - dhcp_relay_ipv6
+          - dns
+          - dns_ipv6
+          - http
+          - http_ipv6
+          - ipfix
+          - ipfix_ipv6
+          - ipsla
+          - mist
+          - mist_ipv6
+          - ntp
+          - ntp_ipv6
+          - ptp
+          - radius
+          - radius_ipv6
+          - sflow
+          - sflow_ipv6
+          - sftp_and_scp
+          - sftp_and_scp_ipv6
+          - simplivity
+          - snmp_response
+          - snmp_response_ipv6
+          - snmp_trap
+          - snmp_trap_ipv6
+          - ssh_client
+          - ssh_client_ipv6
+          - syslog
+          - syslog_ipv6
+          - tacacs
+          - tacacs_ipv6
+          - tftp
+          - tftp_ipv6
+          - ubt
+          - ubt_ipv6
+      interface:
+        description:
+          - Name of the interface to use as source, for example loopback0, vlan10 or 1/1/1.
+          - Required with state=create of the entry.
+        type: str
+      state:
+        description: Set the source interface of the protocol, or remove it.
+        choices:
+          - create
+          - delete
+        default: create
+        type: str
 ```
 
 ##### NOTES
 
-- `rd` and `address_families` are used with `state: create` (create or update).
+- `rd`, `address_families` and `source_interfaces` are used with `state: create` (create or update).
 - Each supplied route target list replaces the corresponding list on the
   switch; use `[]` to clear it. An omitted RD, address family or route target
   list is left unchanged.
@@ -68,6 +139,13 @@ IPv6 unicast).
   `vrf_address_families` sub-resource. The module hides this difference.
 - Updating IPv4/IPv6 unicast route targets on an existing address family
   requires a pyaoscx release that includes the `VrfAddressFamily` PUT fix.
+- Each protocol listed in `source_interfaces` is set (`state: create`, with
+  an `interface`) or removed (`state: delete`); protocols that are not listed
+  are left unchanged. Use `all` and `all_ipv6` for the protocols without a
+  source interface of their own.
+- `source_interfaces` requires a pyaoscx release providing
+  `Vrf.merge_source_interfaces()` and a switch firmware that supports the
+  `source_interface` attribute of the VRF.
 - Check mode is supported.
 
 ##### EXAMPLES
@@ -127,6 +205,29 @@ IPv6 unicast).
     address_families:
       - address_family: evpn
         export_route_targets: []
+
+# Equivalent CLI:
+#   ip source-interface all interface loopback0
+#   ipv6 source-interface all interface loopback0
+- name: Use loopback0 as source interface of the default VRF
+  arubanetworks.aoscx.aoscx_vrf:
+    name: default
+    source_interfaces:
+      - protocol: all
+        interface: loopback0
+      - protocol: all_ipv6
+        interface: loopback0
+
+# Equivalent CLI:
+#   ip source-interface ntp interface vlan10 vrf mgmt
+- name: Set and remove source interfaces, keep the others
+  arubanetworks.aoscx.aoscx_vrf:
+    name: mgmt
+    source_interfaces:
+      - protocol: ntp
+        interface: vlan10
+      - protocol: syslog
+        state: delete
 
 - name: Delete a VRF
   aoscx_vrf:
