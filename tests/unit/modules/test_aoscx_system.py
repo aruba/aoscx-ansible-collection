@@ -3,8 +3,8 @@
 # (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
 
 """
-Unit tests for the virtual_mac, gbp_enable, internal_vlan_range and
-interface_groups options of the aoscx_system module.
+Unit tests for the virtual_mac, gbp_enable, internal_vlan_range,
+interface_groups and hostname options of the aoscx_system module.
 
 The pyaoscx session and Device are fully mocked, so no switch is required.
 """
@@ -21,6 +21,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from ansible.module_utils import basic
+from pyaoscx.exceptions.generic_op_error import GenericOperationError
 from pyaoscx.exceptions.parameter_error import ParameterError
 from pyaoscx.exceptions.unsupported_capability_error import (
     UnsupportedCapabilityError,
@@ -83,6 +84,7 @@ def run_module(args, changed=True, device=None):
         device.set_internal_vlan_range.return_value = changed
         device.delete_internal_vlan_range.return_value = changed
         device.set_interface_group_speed.return_value = changed
+        device.set_hostname.return_value = changed
     with args_context:
         with patch(MODULE + ".get_pyaoscx_session", return_value=MagicMock()):
             with patch(MODULE + ".Device", return_value=device):
@@ -243,3 +245,51 @@ def test_interface_groups_invalid_speed_fails():
     )
     assert result["failed"] is True
     assert "interface group 1" in result["msg"]
+
+
+def test_set_hostname():
+    result, device = run_module({"hostname": "core-sw-01"})
+    assert result["changed"] is True
+    device.set_hostname.assert_called_once_with("core-sw-01")
+
+
+def test_set_hostname_unchanged():
+    result, _ = run_module({"hostname": "core-sw-01"}, changed=False)
+    assert result["changed"] is False
+
+
+def test_remove_hostname():
+    result, device = run_module({"use_default_hostname": True})
+    assert result["changed"] is True
+    device.set_hostname.assert_called_once_with(None)
+
+
+def test_hostname_omitted_is_not_applied():
+    _, device = run_module({"virtual_mac": "02:00:00:00:00:01"})
+    device.set_hostname.assert_not_called()
+
+
+def test_hostname_refused_by_switch_fails():
+    device = MagicMock()
+    device.set_hostname.side_effect = GenericOperationError(
+        "invalid value value is -core", 400
+    )
+    result, _ = run_module({"hostname": "-core"}, device=device)
+    assert result["failed"] is True
+    assert "Could not set the hostname" in result["msg"]
+    assert "-core" in result["msg"]
+
+
+def test_hostname_unsupported_pyaoscx_reports_error():
+    device = MagicMock(spec=["set_virtual_mac"])
+    result, _ = run_module({"hostname": "core-sw-01"}, device=device)
+    assert result["failed"] is True
+    assert "Upgrade pyaoscx" in result["msg"]
+
+
+def test_hostname_options_are_mutually_exclusive():
+    result, device = run_module(
+        {"hostname": "core-sw-01", "use_default_hostname": True}
+    )
+    assert result["failed"] is True
+    device.set_hostname.assert_not_called()

@@ -3,7 +3,7 @@
 description: This module provides configuration management of the global
 (system wide) settings of AOS-CX devices: global QoS trust mode, queue and
 schedule profiles, global virtual MAC address, Group Based Policy enforcement,
-internal VLAN range and interface group speeds. Options that are omitted are
+internal VLAN range, interface group speeds and hostname. Options that are omitted are
 left unchanged. Check mode is supported but does not report changes.
 
 ##### ARGUMENTS
@@ -144,6 +144,26 @@ left unchanged. Check mode is supported but does not report changes.
           switches where several line modules have the group.
         type: str
         required: false
+
+  hostname:
+    description: >
+      Hostname of the switch (hostname <hostname>), shown in the CLI prompt.
+      The switch accepts 1 to 32 characters, the first and last ones
+      alphanumeric. This option is mutually exclusive with the
+      use_default_hostname option. Requires a pyaoscx release that ships
+      Device.set_hostname().
+    type: str
+    required: false
+
+  use_default_hostname:
+    description: >
+      Remove the configured hostname (no hostname): the switch then uses the
+      hostname learnt by DHCP on the management interface, or its default
+      name. This option is mutually exclusive with the hostname option.
+      Requires a pyaoscx release that ships Device.set_hostname().
+    type: bool
+    default: false
+    required: false
 ```
 
 ##### EXAMPLES
@@ -211,4 +231,12 @@ left unchanged. Check mode is supported but does not report changes.
       - group: 2
         line_module: "1/3"
         speed: default
+
+- name: Set the hostname of the switch
+  aoscx_system:
+    hostname: core-sw-01
+
+- name: Remove the configured hostname
+  aoscx_system:
+    use_default_hostname: true
 ```

@@ -143,6 +143,24 @@ options:
           switches where several line modules have the group.
         type: str
         required: false
+  hostname:
+    description: >
+      Hostname of the switch (C(hostname <hostname>)), shown in the CLI
+      prompt. The switch accepts 1 to 32 characters, the first and last ones
+      alphanumeric. This option is mutually exclusive with the
+      use_default_hostname option. Requires a pyaoscx release that ships
+      Device.set_hostname().
+    type: str
+    required: false
+  use_default_hostname:
+    description: >
+      Remove the configured hostname (C(no hostname)): the switch then uses
+      the hostname learnt by DHCP on the management interface, or its
+      default name. This option is mutually exclusive with the hostname
+      option. Requires a pyaoscx release that ships Device.set_hostname().
+    type: bool
+    default: false
+    required: false
 """
 
 EXAMPLES = """
@@ -208,6 +226,14 @@ EXAMPLES = """
       - group: 2
         line_module: "1/3"
         speed: default
+
+- name: Set the hostname of the switch
+  aoscx_system:
+    hostname: core-sw-01
+
+- name: Remove the configured hostname
+  aoscx_system:
+    use_default_hostname: true
 """
 
 RETURN = r""" # """
@@ -303,6 +329,16 @@ def get_argument_spec():
                 "line_module": {"type": "str", "required": False},
             },
         },
+        "hostname": {
+            "type": "str",
+            "required": False,
+            "default": None,
+        },
+        "use_default_hostname": {
+            "type": "bool",
+            "required": False,
+            "default": False,
+        },
     }
     return argument_spec
 
@@ -316,6 +352,7 @@ def main():
             ("global_schedule_profile", "use_default_global_schedule_profile"),
             ("virtual_mac", "use_default_virtual_mac"),
             ("internal_vlan_range", "use_default_internal_vlan_range"),
+            ("hostname", "use_default_hostname"),
         ],
     )
 
@@ -459,6 +496,26 @@ def main():
                     ),
                     **result
                 )
+
+    hostname = ansible_module.params["hostname"]
+    if hostname is not None or ansible_module.params["use_default_hostname"]:
+        device = Device(session)
+        if not hasattr(device, "set_hostname"):
+            ansible_module.fail_json(
+                msg=(
+                    "This pyaoscx version does not support hostname. "
+                    "Upgrade pyaoscx."
+                )
+            )
+        try:
+            result["changed"] |= device.set_hostname(hostname)
+        except PyaoscxError as e:
+            ansible_module.fail_json(
+                msg=pyaoscx_error_message(
+                    session, "Could not set the hostname", e
+                ),
+                **result
+            )
 
     ansible_module.exit_json(**result)
 
