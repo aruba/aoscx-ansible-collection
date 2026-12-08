@@ -1,0 +1,6 @@
+---
+minor_changes:
+  - Add the ``aoscx_user`` module to create, update and delete local users
+    (``user <name> group <group> password ...``), with their group,
+    password and SSH public keys (``user <name> authorized-key <key>``).
+    Requires a pyaoscx release that ships the ``User`` class.
