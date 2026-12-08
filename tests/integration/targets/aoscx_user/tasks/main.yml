@@ -1,0 +1,106 @@
+# Integration tests for the aoscx_user module.
+#
+# Run with:
+#   ansible-test integration aoscx_user --venv
+#
+# Requires an inventory entry named "aoscx" reachable with a pyaoscx release
+# that ships the User class. Uses a temporary user (qa_user) and cleans up
+# afterwards. The built-in admin user is only used to check that it cannot be
+# deleted.
+
+- name: Make sure the test user does not exist yet
+  arubanetworks.aoscx.aoscx_user:
+    name: qa_user
+    state: delete
+  ignore_errors: true
+
+- name: Create the test user (check mode)
+  arubanetworks.aoscx.aoscx_user:
+    name: qa_user
+    user_group: operators
+    password: Qa-Integration-1
+    authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq0l1bXbqk3oQ2l0YQ8sBq4kq0d1o2u5a8x7Z3g9F1k qa1@test
+  check_mode: true
+  register: check_result
+
+- name: Create the test user
+  arubanetworks.aoscx.aoscx_user:
+    name: qa_user
+    user_group: operators
+    password: Qa-Integration-1
+    authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq0l1bXbqk3oQ2l0YQ8sBq4kq0d1o2u5a8x7Z3g9F1k qa1@test
+  register: create_result
+
+- name: Re-apply identical configuration
+  arubanetworks.aoscx.aoscx_user:
+    name: qa_user
+    user_group: operators
+    password: Qa-Integration-1
+    authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq0l1bXbqk3oQ2l0YQ8sBq4kq0d1o2u5a8x7Z3g9F1k qa1@test
+  register: rerun_result
+
+- name: Assert create changed and re-apply is idempotent
+  ansible.builtin.assert:
+    that:
+      - check_result is changed
+      - create_result is changed
+      - rerun_result is not changed
+
+- name: Replace the SSH public keys
+  arubanetworks.aoscx.aoscx_user:
+    name: qa_user
+    authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB7lMzv9wC8b2mC5yD1nQe2bS0o7oF1y4cQkO9dVq3Xz qa2@test
+    state: update
+  register: keys_result
+
+- name: Change the password
+  arubanetworks.aoscx.aoscx_user:
+    name: qa_user
+    password: Qa-Integration-2
+    update_password: always
+    state: update
+  register: password_result
+
+- name: Changing the group is refused
+  arubanetworks.aoscx.aoscx_user:
+    name: qa_user
+    user_group: administrators
+  register: group_result
+  ignore_errors: true
+
+- name: Deleting the built-in admin user is refused
+  arubanetworks.aoscx.aoscx_user:
+    name: admin
+    state: delete
+  register: admin_result
+  ignore_errors: true
+
+- name: Assert updates
+  ansible.builtin.assert:
+    that:
+      - keys_result is changed
+      - password_result is changed
+      - group_result is failed
+      - admin_result is failed
+
+- name: Delete the test user
+  arubanetworks.aoscx.aoscx_user:
+    name: qa_user
+    state: delete
+  register: delete_result
+
+- name: Delete the test user again
+  arubanetworks.aoscx.aoscx_user:
+    name: qa_user
+    state: delete
+  register: delete_again_result
+
+- name: Assert delete
+  ansible.builtin.assert:
+    that:
+      - delete_result is changed
+      - delete_again_result is not changed
