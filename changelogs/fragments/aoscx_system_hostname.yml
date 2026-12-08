@@ -1,0 +1,5 @@
+minor_changes:
+  - aoscx_system - add the ``hostname`` option to set the hostname of the
+    switch (``hostname``), and the ``use_default_hostname`` option to remove
+    it (``no hostname``). Requires a pyaoscx release that ships
+    ``Device.set_hostname()``.
