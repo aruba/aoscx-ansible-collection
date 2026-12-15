@@ -76,6 +76,12 @@ options:
     description: Enable IP IGMP Snooping
     required: false
     type: bool
+  arp_inspection_enable:
+    description: >
+      Enable Dynamic ARP inspection on the VLAN (the C(arp inspection)
+      command).
+    required: false
+    type: bool
   dhcpv4_snooping_enable:
     description: Enable DHCPv4 snooping on the VLAN.
     required: false
@@ -211,6 +217,10 @@ def get_argument_spec():
             "type": "bool",
             "required": False,
         },
+        "arp_inspection_enable": {
+            "type": "bool",
+            "required": False,
+        },
         "dhcpv4_snooping_enable": {
             "type": "bool",
             "required": False,
@@ -272,6 +282,7 @@ def main():
     voice = ansible_module.params["voice"]
     vsx_sync = ansible_module.params["vsx_sync"]
     ip_igmp_snooping = ansible_module.params["ip_igmp_snooping"]
+    arp_inspection_enable = ansible_module.params["arp_inspection_enable"]
     dhcp_snooping_attrs = {
         key: ansible_module.params[key]
         for key in (
@@ -378,6 +389,13 @@ def main():
                 or vlan.mgmd_enable["igmp"] != ip_igmp_snooping
             )
             vlan.mgmd_enable["igmp"] = ip_igmp_snooping
+
+        if arp_inspection_enable is not None:
+            modified |= (
+                getattr(vlan, "arp_inspection_enable", None)
+                != arp_inspection_enable
+            )
+            vlan.arp_inspection_enable = arp_inspection_enable
 
         for attr, value in dhcp_snooping_attrs.items():
             modified |= getattr(vlan, attr, None) != value
