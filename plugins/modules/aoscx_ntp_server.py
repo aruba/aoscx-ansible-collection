@@ -220,6 +220,13 @@ def main():
                 merged = dict(getattr(assoc, key))
                 merged.update(value)
                 setattr(assoc, key, merged)
+            elif key == "key_id" and isinstance(
+                getattr(assoc, key, None), dict
+            ):
+                # The switch returns the reference as {id: uri}; keep it
+                # when it already points to the requested key.
+                if str(key_id) not in getattr(assoc, key):
+                    setattr(assoc, key, value)
             else:
                 setattr(assoc, key, value)
     result["changed"] = assoc.apply()

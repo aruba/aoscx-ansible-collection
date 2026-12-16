@@ -131,6 +131,11 @@ def main():
         kwargs["snmp_view"] = view.get_uri()
 
     for key, value in kwargs.items():
+        current = getattr(community, key, None)
+        # The switch returns the view as {name: uri}; keep it when it
+        # already points to the requested view.
+        if isinstance(current, dict) and snmp_view in current:
+            continue
         setattr(community, key, value)
     result["changed"] = community.apply()
 
