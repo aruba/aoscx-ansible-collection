@@ -113,7 +113,8 @@ def main():
     app.get(selector="writable")
 
     if state == "delete":
-        supplied = {"enable": False}
+        # Nothing to disable until the switch has created the resource.
+        supplied = {"enable": False} if app.materialized else {}
     else:
         supplied = {
             attr: ansible_module.params[attr]
@@ -132,7 +133,7 @@ def main():
     result["changed"] = changed
     if changed and not ansible_module.check_mode:
         try:
-            app.update()
+            app.apply()
         except Exception as e:
             ansible_module.fail_json(
                 msg="Could not update settings: {0}".format(str(e))
