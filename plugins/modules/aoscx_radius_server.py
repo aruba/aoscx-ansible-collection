@@ -118,12 +118,6 @@ options:
     choices:
       - status-server
       - keep-alive
-  default_group_priority:
-    description: >
-      Priority of the server within the default server group. Some firmware
-      versions require this value when creating a standalone RADIUS server.
-    required: false
-    type: int
   server_group:
     description: >
       Mapping of AAA server group names to their priority for this server,
@@ -242,9 +236,7 @@ def main():
         tls_initial_connection_timeout=dict(
             type="int", required=False, default=None
         ),
-        msg_authenticator_check=dict(
-            type="bool", required=False, default=None
-        ),
+        msg_authenticator_check=dict(type="bool", required=False, default=None),
         tracking_enable=dict(type="bool", required=False, default=None),
         tracking_method=dict(
             type="str",
@@ -264,7 +256,6 @@ def main():
             default=None,
             choices=["status-server", "keep-alive"],
         ),
-        default_group_priority=dict(type="int", required=False, default=None),
         ipsec_ah=dict(type="dict", required=False, default=None),
         ipsec_esp=dict(type="dict", required=False, default=None),
         clearpass=dict(type="dict", required=False, default=None, no_log=True),
@@ -298,7 +289,6 @@ def main():
         "tracking_method",
         "tracking_mode",
         "port_access",
-        "default_group_priority",
         "ipsec_ah",
         "ipsec_esp",
         "clearpass",
@@ -379,7 +369,7 @@ def main():
             address=address,
             port=port,
             port_type=port_type,
-            **create_kwargs
+            **create_kwargs,
         )
         result["changed"] = True
         if not ansible_module.check_mode:
