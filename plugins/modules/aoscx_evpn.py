@@ -149,9 +149,34 @@ def main():
     try:
         evpn.get(selector="writable")
     except Exception as e:
-        ansible_module.fail_json(
-            msg="Could not retrieve EVPN configuration: {0}".format(str(e))
-        )
+        # The switch only creates system/evpn on the first POST; until then
+        # GET and PATCH answer 404.
+        if getattr(e, "response_code", None) != 404:
+            ansible_module.fail_json(
+                msg="Could not retrieve EVPN configuration: {0}".format(str(e))
+            )
+        create_kwargs = {
+            attr: value
+            for attr, value in (
+                ("arp_suppression_enable", arp_suppression_enable),
+                ("nd_suppression_enable", nd_suppression_enable),
+                ("mac_move_count", mac_move_count),
+                ("mac_move_timer", mac_move_timer),
+                ("redistribute", redistribute),
+            )
+            if value is not None
+        }
+        if not ansible_module.check_mode:
+            try:
+                type(evpn)(session, **create_kwargs).create()
+            except Exception as create_error:
+                ansible_module.fail_json(
+                    msg="Could not create EVPN configuration: {0}".format(
+                        str(create_error)
+                    )
+                )
+        result["changed"] = True
+        ansible_module.exit_json(**result)
 
     changed = False
 
