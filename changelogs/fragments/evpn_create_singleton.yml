@@ -1,0 +1,2 @@
+bugfixes:
+  - aoscx_evpn - Create the global EVPN configuration when the switch has not created it yet instead of failing with a 404.
