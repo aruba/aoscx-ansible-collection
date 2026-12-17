@@ -25,8 +25,10 @@ description: >
   devices (system/users).
 author: Aruba Networks (@ArubaNetworks)
 notes:
-  - When C(password) is supplied the module reports changed on every run
-    because the secret cannot be read back from the switch for comparison.
+  - When C(password) is supplied with C(update_password=always) the module
+    reports changed on every run because the secret cannot be read back from
+    the switch for comparison. Use C(update_password=on_create) to make
+    repeated runs idempotent.
 options:
   name:
     description: Name of the local user. Index under system/users.
@@ -37,6 +39,16 @@ options:
       encrypted, so this module cannot detect changes and always applies it
       when supplied.
     required: false
+    type: str
+  update_password:
+    description:
+      - C(always) sets C(password) on every run.
+      - C(on_create) sets C(password) only when the user does not exist yet.
+    required: false
+    choices:
+      - always
+      - on_create
+    default: always
     type: str
   user_group:
     description: Name of the user group (role) the user belongs to.
@@ -87,6 +99,11 @@ def main():
     module_args = dict(
         name=dict(type="str", required=True),
         password=dict(type="str", required=False, no_log=True),
+        update_password=dict(
+            type="str",
+            default="always",
+            choices=["always", "on_create"],
+        ),
         user_group=dict(type="str", required=False),
         state=dict(
             type="str",
@@ -112,6 +129,7 @@ def main():
 
     name = ansible_module.params["name"]
     password = ansible_module.params["password"]
+    update_password = ansible_module.params["update_password"]
     user_group = ansible_module.params["user_group"]
     state = ansible_module.params["state"]
 
@@ -149,7 +167,7 @@ def main():
                 user.config_attrs.append("user_group")
             changed = True
 
-    if password is not None:
+    if password is not None and (not exists or update_password == "always"):
         user.password = password
         if "password" not in user.config_attrs:
             user.config_attrs.append("password")
