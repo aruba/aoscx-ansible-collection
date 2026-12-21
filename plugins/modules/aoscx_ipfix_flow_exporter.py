@@ -124,6 +124,7 @@ RETURN = r""" # """
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.arubanetworks.aoscx.plugins.module_utils.aoscx_pyaoscx import (  # NOQA
     get_pyaoscx_session,
+    require_system_feature,
 )
 
 
@@ -168,6 +169,10 @@ def main():
         ansible_module.fail_json(
             msg="Could not get PYAOSCX Session: {0}".format(str(e))
         )
+
+    require_system_feature(
+        ansible_module, session, "ipfix_flow_exporters", "IPFIX flow exporter"
+    )
 
     # Build the supplied attribute set from the user-friendly parameters.
     supplied = {}

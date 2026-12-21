@@ -118,3 +118,34 @@ def pyaoscx_error_message(session, feature, exc):
         except Exception:
             pass
     return msg
+
+
+def require_system_feature(ansible_module, session, attribute, feature):
+    """
+    Fail when the switch does not expose the system table attribute backing
+    feature. The switch answers 400 "resource or attribute: X not found" (or
+    404 "unknown attribute for System") in that case; reporting it up front avoids a misleading "does not exist" result
+    or a generic creation error. Other failures are left to the caller.
+    """
+    try:
+        response = session.request("GET", "system/{0}".format(attribute))
+    except Exception:
+        return
+    if response.status_code not in (400, 404) or attribute not in (
+        response.text or ""
+    ):
+        return
+    msg = "{0} is not supported by this switch".format(feature)
+    try:
+        firmware_resp = session.request("GET", "firmware")
+        system_resp = session.request(
+            "GET", "system", params={"attributes": "platform_name"}
+        )
+        msg += ". Switch: {0}, firmware {1}, REST API v{2}".format(
+            system_resp.json().get("platform_name"),
+            firmware_resp.json().get("current_version"),
+            session.api,
+        )
+    except Exception:
+        pass
+    ansible_module.fail_json(msg=msg)

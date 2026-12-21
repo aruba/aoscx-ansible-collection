@@ -23,7 +23,9 @@ short_description: Attach an ingress IPFIX flow monitor to an interface.
 description:
   - This module attaches or detaches an ingress IPFIX flow monitor on an
     AOS-CX interface. One IPv4 and one IPv6 monitor can be attached. IPFIX
-    requires REST API version 10.13 or later.
+    requires REST API version 10.13 or later. The module fails if the
+    interface does not expose IPFIX monitor support or if the monitor is not
+    applied.
 author: Aruba Networks (@ArubaNetworks)
 options:
   interface:
@@ -124,7 +126,17 @@ def main():
     device = Device(session)
     interface = device.interface(name)
 
-    current = getattr(interface, "ipfix_flow_monitor_in", None)
+    # The switch omits the attribute on interfaces that cannot attach an IPFIX
+    # monitor; treating that as "nothing configured" would report a change
+    # that is never applied.
+    if not hasattr(interface, "ipfix_flow_monitor_in"):
+        ansible_module.fail_json(
+            msg="IPFIX flow monitor is not supported on interface {0}".format(
+                name
+            )
+        )
+
+    current = interface.ipfix_flow_monitor_in
     if not isinstance(current, dict):
         current = {}
 
@@ -155,6 +167,16 @@ def main():
             interface.config_attrs.append("ipfix_flow_monitor_in")
         if not ansible_module.check_mode:
             interface.apply()
+            applied = getattr(
+                device.interface(name), "ipfix_flow_monitor_in", None
+            )
+            if not isinstance(applied, dict) or names(applied) != names(
+                new_config
+            ):
+                ansible_module.fail_json(
+                    msg="IPFIX flow monitor was not applied on interface "
+                    "{0}".format(name)
+                )
 
     result["changed"] = changed
     ansible_module.exit_json(**result)
