@@ -5,6 +5,76 @@ Arubanetworks.Aoscx Release Notes
 .. contents:: Topics
 
 
+v4.6.0
+======
+
+Release Summary
+---------------
+
+Over 70 new modules covering AAA, Port Access, routing, EVPN and VXLAN, monitoring and system features, new options on existing modules and bugfixes, with community contributions
+
+Major Changes
+-------------
+
+- Update the default REST API version of the ``aoscx`` connection plugin from 10.04 to 10.13 and accept REST API versions 10.13, 10.16, 10.17 and ``latest``
+- Update the minimum supported AOS-CX firmware version from 10.04 to 10.13
+- New AAA modules ``aoscx_aaa``, ``aoscx_aaa_accounting``, ``aoscx_aaa_server_group``, ``aoscx_aaa_server_group_prio``, ``aoscx_radius_server``, ``aoscx_tacacs_server`` and ``aoscx_radius_config_attribute``
+- New RADIUS dynamic authorization and proxy modules ``aoscx_radius_dynamic_authorization``, ``aoscx_radius_dynamic_authorization_client``, ``aoscx_radius_dynauth_proxy_server``, ``aoscx_radius_dynauth_proxy_client_group``, ``aoscx_radius_dynauth_proxy_profile``, ``aoscx_radius_proxy_client_group`` and ``aoscx_radius_proxy_profile``
+- New Port Access modules ``aoscx_port_access``, ``aoscx_port_access_interface``, ``aoscx_port_access_auth``, ``aoscx_port_access_role``, ``aoscx_port_access_policy``, ``aoscx_port_access_gbp``, ``aoscx_port_access_abp``, ``aoscx_port_access_vlan_group``, ``aoscx_port_access_cdp_group``, ``aoscx_port_access_lldp_group``, ``aoscx_captive_portal_profile`` and ``aoscx_class``
+- New MACsec modules ``aoscx_macsec_policy``, ``aoscx_keychain`` and ``aoscx_mka_policy``
+- New SNMP modules ``aoscx_snmpv3_user``, ``aoscx_snmp_community``, ``aoscx_snmp_view`` and ``aoscx_snmp_trap``
+- New IPFIX modules ``aoscx_ipfix_flow_record``, ``aoscx_ipfix_flow_exporter``, ``aoscx_ipfix_flow_monitor`` and ``aoscx_interface_ipfix``
+- New Traffic Insight modules ``aoscx_traffic_insight`` and ``aoscx_traffic_insight_monitor``
+- New IP SLA modules ``aoscx_ipsla_source``, ``aoscx_ipsla_responder`` and ``aoscx_ipsla_track_object``
+- New mirroring and sampling modules ``aoscx_mirror``, ``aoscx_mirror_endpoint``, ``aoscx_sflow`` and ``aoscx_sflow_collector``
+- New DHCP and IP source guard modules ``aoscx_dhcp_snooping``, ``aoscx_dhcpv4_snooping_guard``, ``aoscx_dhcpv6_snooping_guard``, ``aoscx_ipv6_destination_guard``, ``aoscx_static_ip_binding``, ``aoscx_dhcp_relay`` and ``aoscx_udp_bcast_forwarder``
+- New BGP modules ``aoscx_bgp_router`` and ``aoscx_bgp_neighbor`` by legalla
+- New routing policy modules ``aoscx_bgp_aspath_list``, ``aoscx_bgp_community_list``, ``aoscx_prefix_list``, ``aoscx_route_map`` and ``aoscx_pbr_action_list``
+- New EVPN and VXLAN modules ``aoscx_evpn``, ``aoscx_evpn_vlan``, ``aoscx_evpn_vlan_aware_bundle``, ``aoscx_vni`` and ``aoscx_vxlan_interface``
+- New Spanning Tree modules ``aoscx_stp`` and ``aoscx_interface_stp``
+- New system modules ``aoscx_app_recognition``, ``aoscx_client_probe``, ``aoscx_ntp_key``, ``aoscx_ntp_server``, ``aoscx_syslog_remote`` and ``aoscx_user``
+
+Minor Changes
+-------------
+
+- Add Spanning Tree options ``bpdu_filter_enable``, ``bpdu_guard_enable``, ``link_type``, ``loop_guard_enable`` and ``root_guard_enable`` to ``aoscx_l2_interface`` by alagoutte
+- Add physical layer and protection options ``pause``, ``eee``, ``error_control``, ``speed_downshift``, ``udld_enable``, ``udld_interval``, ``udld_retries``, ``loop_protect_enable``, ``loop_protect_action``, ``urpf_check`` and ``ip_mtu`` to ``aoscx_interface``
+- Add ``sflow_enabled``, ``arp_inspection_trust``, ``client_probe_enable``, ``pvlan_port_type`` and per-interface DHCP snooping trust and binding limit options to ``aoscx_interface``
+- Add Private VLAN options ``pvlan_type`` and ``pvlan_association``, per-VLAN DHCP snooping options and ``arp_inspection_enable`` to ``aoscx_vlan``
+- Add ``rd`` and ``address_families`` options to ``aoscx_vrf`` to manage the route distinguisher and the route targets per address family, and support check mode by legalla
+- Add ``config_cli`` and ``operation`` options to ``aoscx_upload_config`` to upload a local CLI configuration without a TFTP server by legalla
+- Add ``auto`` and ``auto_timeout`` options to ``aoscx_checkpoint`` to manage the auto-checkpoint (confirmed commit) timer, and skip unused system reads to save REST requests
+- Add ``stacking`` subset to ``aoscx_facts`` returning the VSF member count and members
+- Report features not supported by the switch with an explicit message, including the HTTP code, platform, firmware and REST API version, in ``aoscx_vrf``, ``aoscx_upload_config`` and the new BGP, route map and VXLAN modules by legalla
+- Remove the unused ``tcp_*`` flag suboptions from the ``aoscx_acl`` documentation, use ``tcp_flags`` instead
+
+Bugfixes
+--------
+
+- Fix ``aoscx_acl`` not applying changed attributes when updating an existing ACL entry
+- Fix ``aoscx_vrf`` creating a VRF when reading it failed with an error other than 404 by legalla
+- Fix ``aoscx_checkpoint`` failing with a generic 400 error when a checkpoint with the same content already exists, it now returns ``changed=false`` with the ``identical_checkpoint`` name when the new ``find_identical`` option is enabled, and fails with a dedicated message on a real name conflict
+
+Community Contributions
+-----------------------
+
+- alagoutte: #91
+- legalla: #253, #254, #255, #256, #257, #258, #273, #274
+- ed6869: #142, #143, #144, #145, #146, #147, #149, #150, #151, #152, #153, #154, #155, #156, #157, #158, #159, #160, #161, #162, #163, #165, #167, #169, #171, #173, #175, #177, #179, #181, #183, #185, #211, #212, #213, #217, #218, #219, #221, #223, #224, #227, #229, #231, #235, #237
+
+v4.5.2
+======
+
+Release Summary
+---------------
+
+Bugfix for aoscx_command regression
+
+Bugfixes
+--------
+
+- Fix regression in ``aoscx_command`` where the ``commands`` option only accepted strings, elements of any type are accepted again
+
 v4.5.1
 ======
 
