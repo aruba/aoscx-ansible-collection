@@ -24,7 +24,11 @@ short_description: >
   config.
 description: >
   This module creates a new checkpoint or copies existing checkpoint to the
-  running or startup config of an AOS-CX switch.
+  running or startup config of an AOS-CX switch. If a checkpoint with
+  identical content already exists under another name the module does not
+  fail: it returns C(changed=false) and the name of that checkpoint in
+  C(identical_checkpoint) when I(find_identical) is C(true) and it can be
+  determined.
 author: Aruba Networks (@ArubaNetworks)
 options:
   source_config:
@@ -39,6 +43,17 @@ options:
     type: str
     required: false
     default: startup-config
+  find_identical:
+    description: >
+      When the switch rejects the copy because a checkpoint with identical
+      content already exists, look for that checkpoint and return its name in
+      C(identical_checkpoint). Every stored checkpoint from the switch is read,
+      this will increase task execution time in relation to the number of
+      stored checkpoints, 10+ seconds. When C(false) the module still reports
+      C(changed=false) but does not return the checkpoint name.
+    type: bool
+    required: false
+    default: false
   auto:
     description: >
       Manage the auto-checkpoint (confirmed commit) timer instead of copying a
@@ -87,7 +102,15 @@ EXAMPLES = """
     auto: confirm
 """
 
-RETURN = r""" # """
+RETURN = r"""
+identical_checkpoint:
+  description: >
+    Name of the existing checkpoint whose content is identical to the
+    requested one. Only returned when the checkpoint is not created because of
+    it and I(find_identical) is C(true).
+  returned: when an identical checkpoint already exists and is identified
+  type: str
+"""
 
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.arubanetworks.aoscx.plugins.module_utils.aoscx_pyaoscx import (  # NOQA
@@ -101,6 +124,7 @@ def main():
         destination_config=dict(type="str", default="startup-config"),
         auto=dict(type="str", required=False, choices=["start", "confirm"]),
         auto_timeout=dict(type="int", required=False),
+        find_identical=dict(type="bool", default=False),
     )
     ansible_module = AnsibleModule(
         argument_spec=module_args,
@@ -113,6 +137,7 @@ def main():
     destination_config = ansible_module.params["destination_config"]
     auto = ansible_module.params["auto"]
     auto_timeout = ansible_module.params["auto_timeout"]
+    find_identical = ansible_module.params["find_identical"]
 
     result = dict(changed=False)
 
@@ -125,9 +150,24 @@ def main():
         ansible_module.exit_json(**result)
 
     try:
-        from pyaoscx.device import Device
+        from pyaoscx.configuration import Configuration
     except Exception as e:
         ansible_module.fail_json(msg=str(e))
+
+    try:
+        from pyaoscx.exceptions.checkpoint_name_conflict_error import (
+            CheckpointNameConflictError,
+        )
+        from pyaoscx.exceptions.duplicate_checkpoint_error import (
+            DuplicateCheckpointError,
+        )
+    except ImportError:
+        # Older pyaoscx releases only raise the generic operation error.
+        class CheckpointNameConflictError(Exception):
+            pass
+
+        class DuplicateCheckpointError(Exception):
+            pass
 
     try:
         session = get_pyaoscx_session(ansible_module)
@@ -136,10 +176,9 @@ def main():
             msg="Could not get PYAOSCX Session: {0}".format(str(e))
         )
 
-    device = Device(session)
-
-    # Create a Configuration Object
-    config = device.configuration()
+    # Only the checkpoint actions are used, so skip the Device and
+    # Configuration.get() calls that read the whole system table.
+    config = Configuration(session)
 
     # Auto-checkpoint (confirmed commit) timer management.
     if auto is not None:
@@ -150,7 +189,26 @@ def main():
         result["changed"] = success
         ansible_module.exit_json(**result)
 
-    success = config.create_checkpoint(source_config, destination_config)
+    try:
+        if find_identical:
+            success = config.create_checkpoint(
+                source_config, destination_config, find_identical=True
+            )
+        else:
+            success = config.create_checkpoint(
+                source_config, destination_config
+            )
+    except DuplicateCheckpointError as e:
+        # The requested state already exists: a checkpoint with this content
+        # is stored, possibly under another name.
+        identical = getattr(e, "identical_checkpoint", None)
+        result["msg"] = "An identical checkpoint already exists"
+        if identical:
+            result["msg"] += ": {0}".format(identical)
+            result["identical_checkpoint"] = identical
+        ansible_module.exit_json(**result)
+    except CheckpointNameConflictError as e:
+        ansible_module.fail_json(msg=str(e.message))
 
     # Changed
     result["changed"] = success
