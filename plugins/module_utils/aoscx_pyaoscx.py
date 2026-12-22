@@ -51,6 +51,7 @@ class Session(object):
 
         add_dict_to_cookiejar(s.cookies, session_data["cookies"])
         s.headers = session_data["headers"]
+        s.verify = session_data["validate_certs"]
         if session_data["use_proxy"] is False:
             s.proxies = {"http": None, "https": None}
         self._session = dict(
