@@ -171,6 +171,7 @@ class Connection(NetworkConnectionBase):
         self.session = None
         self.base_url = None
         self.use_proxy = True
+        self.validate_certs = True
         self.__username = None
         self.__password = None
         if hasattr(self, "_sub_plugin"):
@@ -209,6 +210,7 @@ class Connection(NetworkConnectionBase):
             username = self.get_option("remote_user")
             password = self.get_option("password")
             self.use_proxy = self.get_option("use_proxy")
+            self.validate_certs = self.get_option("validate_certs")
             rest_version = self.get_option("rest_version")
             if rest_version not in [
                 "10.04",
@@ -234,7 +236,12 @@ class Connection(NetworkConnectionBase):
 
             try:
                 self.session = Session.login(
-                    self.base_url, username, password, self.use_proxy, True
+                    self.base_url,
+                    username,
+                    password,
+                    self.use_proxy,
+                    True,
+                    verify=self.validate_certs,
                 )
             except LoginError as err:
                 raise AnsibleConnectionFailure(err.message)
@@ -255,6 +262,7 @@ class Connection(NetworkConnectionBase):
             headers=headers,
             url=self.base_url,
             use_proxy=self.use_proxy,
+            validate_certs=self.validate_certs,
             credentials=dict(
                 username=self.__username, password=self.__password
             ),

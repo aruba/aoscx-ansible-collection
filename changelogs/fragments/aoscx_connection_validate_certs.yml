@@ -1,0 +1,9 @@
+---
+bugfixes:
+  - aoscx connection plugin - honour the ``validate_certs`` option
+    (``ansible_aoscx_validate_certs``). It was never passed to pyaoscx, which
+    validates TLS certificates by default since 2.7.0, so every module using
+    the aoscx connection failed with ``CERTIFICATE_VERIFY_FAILED`` on switches
+    with a self-signed certificate, even with ``validate_certs`` set to
+    ``false``. As documented, the option defaults to ``true``; set it to
+    ``false`` for switches that use their factory self-signed certificate.
