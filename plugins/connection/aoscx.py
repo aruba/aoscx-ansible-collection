@@ -138,7 +138,6 @@ from ansible.plugins.connection import (
     NetworkConnectionBase,
     ensure_connect,
 )
-from ansible.module_utils.six import PY3
 
 try:
     from pyaoscx.session import Session
@@ -188,11 +187,6 @@ class Connection(NetworkConnectionBase):
             raise AnsibleError(
                 'The "requests" python library is required to use the aoscx '
                 "connection type.\n"
-            )
-        if PY3 is False:
-            raise AnsibleError(
-                "AOSCX modules using the aoscx connection must be run with "
-                "python3 as its interpreter.\n"
             )
         super(Connection, self)._connect()
         if not self._connected:
