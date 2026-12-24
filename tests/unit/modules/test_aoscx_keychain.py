@@ -28,9 +28,7 @@ from ansible_collections.arubanetworks.aoscx.plugins.modules import (
     aoscx_keychain,
 )
 
-MODULE = (
-    "ansible_collections.arubanetworks.aoscx.plugins.modules." "aoscx_keychain"
-)
+MODULE = "ansible_collections.arubanetworks.aoscx.plugins.modules.aoscx_keychain"
 
 NAME = "kc1"
 
@@ -190,7 +188,7 @@ def test_create_with_keys():
     )
     assert result["changed"] is True
     assert keychain.created is True
-    assert [kid for kid, _ in recorder.created] == [1]
+    assert [kid for kid, attrs in recorder.created] == [1]
     attrs = dict(recorder.created)[1]
     assert attrs["auth_type"] == "sha256"
     assert attrs["auth_key"] == "deadbeef"
@@ -252,7 +250,7 @@ def test_keys_recreate_changed():
     )
     assert result["changed"] is True
     assert recorder.deleted == [1]
-    assert [kid for kid, _ in recorder.created] == [1]
+    assert [kid for kid, attrs in recorder.created] == [1]
 
 
 def test_no_keys_param_idempotent():

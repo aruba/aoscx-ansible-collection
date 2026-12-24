@@ -137,7 +137,7 @@ def test_create_collector():
     assert result["changed"] is True
     new.create.assert_called_once()
     # The destination must be turned into a {host: vrf_uri} mapping.
-    _, kwargs = session.api.get_module.call_args
+    kwargs = session.api.get_module.call_args.kwargs
     assert kwargs["destination_hostname_or_ip_addr"] == {
         "10.0.0.5": "/rest/v10.13/system/vrfs/default"
     }
@@ -157,7 +157,7 @@ def test_create_traffic_insight():
         session,
     )
     assert result["changed"] is True
-    _, kwargs = session.api.get_module.call_args
+    kwargs = session.api.get_module.call_args.kwargs
     assert kwargs["destination_traffic_insight"] == "TI-01"
 
 
