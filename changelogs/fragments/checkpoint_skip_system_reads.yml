@@ -1,0 +1,5 @@
+---
+minor_changes:
+  - aoscx_checkpoint - skip the system table and firmware reads done when
+    building the ``Device`` object, which the module does not use, saving
+    three REST requests per task.

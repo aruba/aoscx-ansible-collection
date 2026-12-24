@@ -1,0 +1,3 @@
+bugfixes:
+  - aoscx_ntp_server - Do not report a change when the key_id already points to the requested NTP key.
+  - aoscx_snmp_community - Do not report a change when snmp_view already points to the requested SNMP view.

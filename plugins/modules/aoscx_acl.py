@@ -70,38 +70,6 @@ options:
         required: false
         description: >
           TCP Flags: ack, cwr, ece, established, fin, psh, rst, syn, urg
-      tcp_ack:
-        type: bool
-        required: false
-        description: TCP Acknowledge flag matching attribute
-      tcp_cwr:
-        type: bool
-        required: false
-        description: TCP CWR flag matching attribute
-      tcp_ece:
-        type: bool
-        required: false
-        description: TCP ECE flag matching attribute
-      tcp_established:
-        type: bool
-        required: false
-        description: TCP established state (ACK or RST flag is set)
-      tcp_fin:
-        type: bool
-        required: false
-        description: TCP FIN flag matching attribute
-      tcp_psh:
-        type: bool
-        required: false
-        description: TCP PSH flag matching attribute
-      tcp_rst:
-        type: bool
-        required: false
-        description: TCP RST flag matching attribute
-      tcp_urg:
-        type: bool
-        required: false
-        description: TCP URG flag matching attribute
       src_l4_port_group:
         type: str
         required: false
@@ -535,8 +503,7 @@ def main():
                         else:
                             ansible_module.fail_json(
                                 msg=(
-                                    "Invalid TCP Flag {0}, "
-                                    "valid flags are: {1}"
+                                    "Invalid TCP Flag {0}, valid flags are: {1}"
                                 ).format(flag, ", ".join(valid_tcp_flags))
                             )
                     del config["tcp_flags"]
@@ -628,12 +595,16 @@ def main():
                         acl_entry = sw_acl_entries[sequence_number]
                         for attr, value in config.items():
                             setattr(acl_entry, attr, value)
+                            # Needed so the SDK sends the attribute when it
+                            # replaces the entry
+                            if attr not in acl_entry.config_attrs:
+                                acl_entry.config_attrs.append(attr)
                     else:
                         acl_entry = AclEntry(
                             session,
                             sequence_number=int(sequence_number),
                             parent_acl=acl,
-                            **config
+                            **config,
                         )
                     modified_op |= acl_entry.apply()
                 except Exception as e:

@@ -1,0 +1,2 @@
+bugfixes:
+  - aoscx_app_recognition - Create the global application recognition configuration when the switch has not created it yet instead of failing with a 404.

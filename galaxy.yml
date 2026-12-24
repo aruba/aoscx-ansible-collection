@@ -2,11 +2,11 @@ namespace: "arubanetworks"
 
 name: "aoscx"
 
-version: "4.5.2"
+version: "4.6.0"
 
 authors:
   - "Madhusudan Pranav Venugopal"
-  - "Tiffany Chiapuzio-Wong"
+  - "Ti Chiapuzio-Wong"
   - "Yang Liu"
   - "Derek Wang"
   - "Melvin Gutierrez"

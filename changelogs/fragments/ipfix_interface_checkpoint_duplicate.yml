@@ -1,0 +1,17 @@
+---
+bugfixes:
+  - aoscx_interface_ipfix - fail with a clear message on interfaces that do
+    not expose ``ipfix_flow_monitor_in`` and verify that the monitor was
+    applied, instead of reporting ``changed`` on every run without applying
+    anything.
+  - aoscx_ipfix_flow_record, aoscx_ipfix_flow_exporter,
+    aoscx_ipfix_flow_monitor - fail with a "not supported by this switch"
+    message, including platform and firmware, when the switch does not expose
+    the IPFIX tables, instead of a generic 404 error or a silent ``ok`` on
+    delete.
+  - aoscx_checkpoint - return ``changed=false`` with the name of the identical
+    checkpoint (``identical_checkpoint``, only with the new ``find_identical``
+    option, which defaults to ``false`` because it reads every stored
+    checkpoint and makes the task slower) instead of a generic 400 error when
+    a checkpoint with the same content already exists, and fail with a
+    dedicated message on a real name conflict.

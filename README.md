@@ -11,7 +11,7 @@ Requirements
 * Python 3 or later
 * Ansible 2.19.10 or later
   * Refer to [Ansible's documentation](https://docs.ansible.com/ansible/latest/installation_guide/intro_installation.html) for installation steps
-* Minimum supported AOS-CX firmware version 10.04
+* Minimum supported AOS-CX firmware version 10.13
 * Enable REST on your AOS-CX device with the following commands:
     ```
     switch(config)# https-server rest access-mode read-write
@@ -120,14 +120,13 @@ The variables that should be defined in your inventory for your AOS-CX host are:
 * `ansible_user`: Username for switch in `plaintext` format
 * `ansible_password`: Password for switch in `plaintext` format
 * `ansible_network_os`: Must always be set to `arubanetworks.aoscx.aoscx`
-* `ansible_connection`: Set to `arubanetworks.aoscx.aoscx` to use REST API [modules](#pyaoscx-modules), to `network_cli` to use SSH/CLI modules, and to `httpapi` for legacy implementation of REST API modules.
+* `ansible_connection`: Set to `arubanetworks.aoscx.aoscx` to use REST API [modules](#pyaoscx-modules), to `network_cli` to use SSH/CLI modules.
   * See [below](#using-both-rest-api-and-sshcli-modules-on-a-host) for info on using both REST API modules and SSH/CLI modules on a host
   * See [below](#pyaoscx-modules) for info on our new pyaoscx implementation of the AOS-CX Ansible modules that will be the standard moving forward
-* `ansible_httpapi_use_ssl`: (Only required for REST API modules) Must always be `True` as AOS-CX uses port 443 for REST
-* `ansible_httpapi_validate_certs`: (Only required for REST API modules) Set `True` or `False` depending on if Ansible should attempt to validate certificates
 * `ansible_acx_no_proxy`: Set to `True` or `False` depending if Ansible should bypass environment proxies to connect to AOS-CX, required.
-* `ansible_aoscx_validate_certs`: Set to `True` or `False` depending if Ansible should bypass validating certificates to connect to AOS-CX. Only required when `ansible_connection` is set to `arubanetworks.aoscx.aoscx`
+* `ansible_aoscx_validate_certs`: Set to `True` (default) to verify the switch TLS certificate, or `False` to skip verification (needed for self-signed certificates). Only required when `ansible_connection` is set to `arubanetworks.aoscx.aoscx`
 * `ansible_aoscx_use_proxy`: Set to `True` or `False` depending if Ansible should bypass environment proxies to connect to AOS-CX. Only required when `ansible_connection` is set to `arubanetworks.aoscx.aoscx`.
+* `ansible_aoscx_rest_version`: (Optional) REST API version to use. Defaults to `10.13`; `10.04`, `10.08`, `10.09`, `10.16`, `10.17` and `latest` can also be used. Some modules require a minimum version, such as `10.13` or later for IPFIX and Traffic Insight, or `10.16` for IP SLA, MACsec, Port Access and AAA server modules; check each module's documentation. Can also be set with the `ANSIBLE_AOSCX_REST_VERSION` environment variable.
 
 
 
@@ -166,29 +165,6 @@ all:
 
 ```
 
-#### Legacy REST API Modules:
-
-##### INI
-
-```INI
-aoscx_1 ansible_host=10.0.0.1 ansible_user=admin ansible_password=password ansible_network_os=arubanetworks.aoscx.aoscx ansible_connection=httpapi ansible_httpapi_validate_certs=False ansible_httpapi_use_ssl=True ansible_acx_no_proxy=True
-```
-
-##### YAML
-
-```yaml
-all:
-  hosts:
-    aoscx_1:
-      ansible_host: 10.0.0.1
-      ansible_user: admin
-      ansible_password: password
-      ansible_network_os: arubanetworks.aoscx.aoscx
-      ansible_connection: httpapi  # REST API connection method
-      ansible_httpapi_validate_certs: False
-      ansible_httpapi_use_ssl: True
-      ansible_acx_no_proxy: True
-```
 
 #### SSH/CLI Modules Only:
 
@@ -222,8 +198,6 @@ If collection installed through Galaxy add `arubanetworks.aoscx` to your list of
 - hosts: all
   collections:
     - arubanetworks.aoscx
-  vars:
-    ansible_python_interpreter: /usr/bin/python3
   gather_facts: False
   tasks:
   - name: Create L3 Interface 1/1/3
@@ -268,11 +242,9 @@ all:
       ansible_user: admin
       ansible_password: password
       ansible_network_os: arubanetworks.aoscx.aoscx
-      ansible_connection: arubanetworks.aoscx.aoscx  # REST API connection method
-      ansible_httpapi_validate_certs: False
-      ansible_httpapi_use_ssl: True
-      ansible_acx_no_proxy: True
-```
+      ansible_connection: arubanetworks.aoscx.aoscx  # REST API via pyaoscx connection method
+      ansible_aoscx_validate_certs: False
+```      
 
 and the playbook like this (note how the second play, which uses the SSH/CLI module `aoscx_command`,
 sets the `ansible_connection` value accordingly):
@@ -281,8 +253,6 @@ sets the `ansible_connection` value accordingly):
 - hosts: all
   collections:
     - arubanetworks.aoscx
-  vars:
-    ansible_python_interpreter: /usr/bin/python3
   gather_facts: False
   tasks:
     - name: Adding or Updating Banner
@@ -305,7 +275,7 @@ sets the `ansible_connection` value accordingly):
 
 Contribution
 -------
-At Aruba Networks we're dedicated to ensuring the quality of our products, so if you find any
+At HPE Aruba Networking we're dedicated to ensuring the quality of our products, so if you find any
 issues at all please open an issue on our [Github](https://github.com/aruba/aoscx-ansible-collection) and we'll be sure to respond promptly!
 
 For more contribution opportunities follow our guidelines outlined in our [CONTRIBUTING.md](https://github.com/aruba/aoscx-ansible-collection/blob/master/CONTRIBUTING.md)
@@ -313,13 +283,13 @@ For more contribution opportunities follow our guidelines outlined in our [CONTR
 License
 -------
 
-Apache 2.0
+GNU GPLv3
 
 Author Information
 ------------------
  - Madhusudan Pranav Venugopal (@madhusudan-pranav-venugopal)
  - Yang Liu (@yliu-aruba)
- - Tiffany Chiapuzio-Wong (@tchiapuziowong)
+ - Ti Chiapuzio-Wong (@tchiapuziowong)
  - Derek Wang (@derekwangHPEAruba)
  - Melvin Gutierrez (@melvin-gutierrez)
  - Rodrigo Jose Hernandez (@rodrigo-j-hernandez)

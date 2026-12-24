@@ -120,10 +120,12 @@ options:
       - name: ansible_persistent_log_messages
   rest_version:
     description: >
-      Configures REST version, default version is 10.04, but 10.08 or 10.09
-      can be used in a specific host or globaly if it is set as an environment
-      variable.
-    default: '10.04'
+      Configures REST version, default version is 10.13, but 10.04, 10.08,
+      10.09, 10.16, 10.17, or latest can be used in a specific host or globaly
+      if it is set as an environment variable. REST version 10.13 is required
+      for IPFIX and Traffic Insight modules. Version 10.16 is required for IP
+      SLA track objects, MACsec modules, Port Access, and AAA server modules.
+    default: '10.13'
     env:
       - name: ANSIBLE_AOSCX_REST_VERSION
     vars:
@@ -136,7 +138,6 @@ from ansible.plugins.connection import (
     NetworkConnectionBase,
     ensure_connect,
 )
-from ansible.module_utils.six import PY3
 
 try:
     from pyaoscx.session import Session
@@ -169,6 +170,7 @@ class Connection(NetworkConnectionBase):
         self.session = None
         self.base_url = None
         self.use_proxy = True
+        self.validate_certs = True
         self.__username = None
         self.__password = None
         if hasattr(self, "_sub_plugin"):
@@ -186,11 +188,6 @@ class Connection(NetworkConnectionBase):
                 'The "requests" python library is required to use the aoscx '
                 "connection type.\n"
             )
-        if PY3 is False:
-            raise AnsibleError(
-                "AOSCX modules using the aoscx connection must be run with "
-                "python3 as its interpreter.\n"
-            )
         super(Connection, self)._connect()
         if not self._connected:
             if not self._network_os:
@@ -207,18 +204,38 @@ class Connection(NetworkConnectionBase):
             username = self.get_option("remote_user")
             password = self.get_option("password")
             self.use_proxy = self.get_option("use_proxy")
+            self.validate_certs = self.get_option("validate_certs")
             rest_version = self.get_option("rest_version")
-            if rest_version not in ["10.04", "10.08", "10.09"]:
-                raise AnsibleConnectionFailure("Invalid REST version: %s"
-                                               % rest_version)
-            self.base_url = "https://{0}/rest/v{1}/".format(switchip, rest_version)
+            if rest_version not in [
+                "10.04",
+                "10.08",
+                "10.09",
+                "10.13",
+                "10.16",
+                "10.17",
+                "latest",
+            ]:
+                raise AnsibleConnectionFailure(
+                    "Invalid REST version: %s" % rest_version
+                )
+            _prefix = (
+                rest_version
+                if rest_version == "latest"
+                else "v{0}".format(rest_version)
+            )
+            self.base_url = "https://{0}/rest/{1}/".format(switchip, _prefix)
             # Set Credentials
             self.__username = username
             self.__password = password
 
             try:
                 self.session = Session.login(
-                    self.base_url, username, password, self.use_proxy, True
+                    self.base_url,
+                    username,
+                    password,
+                    self.use_proxy,
+                    True,
+                    verify=self.validate_certs,
                 )
             except LoginError as err:
                 raise AnsibleConnectionFailure(err.message)
@@ -239,6 +256,7 @@ class Connection(NetworkConnectionBase):
             headers=headers,
             url=self.base_url,
             use_proxy=self.use_proxy,
+            validate_certs=self.validate_certs,
             credentials=dict(
                 username=self.__username, password=self.__password
             ),
