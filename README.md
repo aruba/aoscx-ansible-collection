@@ -165,29 +165,6 @@ all:
 
 ```
 
-#### Legacy REST API Modules:
-
-##### INI
-
-```INI
-aoscx_1 ansible_host=10.0.0.1 ansible_user=admin ansible_password=password ansible_network_os=arubanetworks.aoscx.aoscx ansible_connection=httpapi ansible_httpapi_validate_certs=False ansible_httpapi_use_ssl=True ansible_acx_no_proxy=True
-```
-
-##### YAML
-
-```yaml
-all:
-  hosts:
-    aoscx_1:
-      ansible_host: 10.0.0.1
-      ansible_user: admin
-      ansible_password: password
-      ansible_network_os: arubanetworks.aoscx.aoscx
-      ansible_connection: httpapi  # REST API connection method
-      ansible_httpapi_validate_certs: False
-      ansible_httpapi_use_ssl: True
-      ansible_acx_no_proxy: True
-```
 
 #### SSH/CLI Modules Only:
 
@@ -221,8 +198,6 @@ If collection installed through Galaxy add `arubanetworks.aoscx` to your list of
 - hosts: all
   collections:
     - arubanetworks.aoscx
-  vars:
-    ansible_python_interpreter: /usr/bin/python3
   gather_facts: False
   tasks:
   - name: Create L3 Interface 1/1/3
@@ -267,11 +242,9 @@ all:
       ansible_user: admin
       ansible_password: password
       ansible_network_os: arubanetworks.aoscx.aoscx
-      ansible_connection: arubanetworks.aoscx.aoscx  # REST API connection method
-      ansible_httpapi_validate_certs: False
-      ansible_httpapi_use_ssl: True
-      ansible_acx_no_proxy: True
-```
+      ansible_connection: arubanetworks.aoscx.aoscx  # REST API via pyaoscx connection method
+      ansible_aoscx_validate_certs: False
+```      
 
 and the playbook like this (note how the second play, which uses the SSH/CLI module `aoscx_command`,
 sets the `ansible_connection` value accordingly):
@@ -280,8 +253,6 @@ sets the `ansible_connection` value accordingly):
 - hosts: all
   collections:
     - arubanetworks.aoscx
-  vars:
-    ansible_python_interpreter: /usr/bin/python3
   gather_facts: False
   tasks:
     - name: Adding or Updating Banner
@@ -304,7 +275,7 @@ sets the `ansible_connection` value accordingly):
 
 Contribution
 -------
-At Aruba Networks we're dedicated to ensuring the quality of our products, so if you find any
+At HPE Aruba Networking we're dedicated to ensuring the quality of our products, so if you find any
 issues at all please open an issue on our [Github](https://github.com/aruba/aoscx-ansible-collection) and we'll be sure to respond promptly!
 
 For more contribution opportunities follow our guidelines outlined in our [CONTRIBUTING.md](https://github.com/aruba/aoscx-ansible-collection/blob/master/CONTRIBUTING.md)
@@ -312,13 +283,13 @@ For more contribution opportunities follow our guidelines outlined in our [CONTR
 License
 -------
 
-Apache 2.0
+GNU GPLv3
 
 Author Information
 ------------------
  - Madhusudan Pranav Venugopal (@madhusudan-pranav-venugopal)
  - Yang Liu (@yliu-aruba)
- - Tiffany Chiapuzio-Wong (@tchiapuziowong)
+ - Ti Chiapuzio-Wong (@tchiapuziowong)
  - Derek Wang (@derekwangHPEAruba)
  - Melvin Gutierrez (@melvin-gutierrez)
  - Rodrigo Jose Hernandez (@rodrigo-j-hernandez)
