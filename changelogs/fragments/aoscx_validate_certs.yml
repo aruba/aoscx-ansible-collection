@@ -1,0 +1,4 @@
+---
+bugfixes:
+  - aoscx connection plugin - honor the ``ansible_aoscx_validate_certs`` inventory variable, it was ignored and certificates were always verified.
+  - ansible_httpapi_validate_certs is now honored by the REST file uploads (``aoscx_upload_firmware``, ``aoscx_upload_config``), which previously never verified certificates.

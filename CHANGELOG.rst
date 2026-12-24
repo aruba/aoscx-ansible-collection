@@ -18,6 +18,7 @@ Major Changes
 
 - Update the default REST API version of the ``aoscx`` connection plugin from 10.04 to 10.13 and accept REST API versions 10.13, 10.16, 10.17 and ``latest``
 - Update the minimum supported AOS-CX firmware version from 10.04 to 10.13
+- Require ``pyaoscx`` 2.7.0 or later. The ``aoscx`` connection plugin now verifies the switch TLS certificate by default, set ``ansible_aoscx_validate_certs`` to ``false`` for switches with a self-signed certificate
 - New AAA modules ``aoscx_aaa``, ``aoscx_aaa_accounting``, ``aoscx_aaa_server_group``, ``aoscx_aaa_server_group_prio``, ``aoscx_radius_server``, ``aoscx_tacacs_server`` and ``aoscx_radius_config_attribute``
 - New RADIUS dynamic authorization and proxy modules ``aoscx_radius_dynamic_authorization``, ``aoscx_radius_dynamic_authorization_client``, ``aoscx_radius_dynauth_proxy_server``, ``aoscx_radius_dynauth_proxy_client_group``, ``aoscx_radius_dynauth_proxy_profile``, ``aoscx_radius_proxy_client_group`` and ``aoscx_radius_proxy_profile``
 - New Port Access modules ``aoscx_port_access``, ``aoscx_port_access_interface``, ``aoscx_port_access_auth``, ``aoscx_port_access_role``, ``aoscx_port_access_policy``, ``aoscx_port_access_gbp``, ``aoscx_port_access_abp``, ``aoscx_port_access_vlan_group``, ``aoscx_port_access_cdp_group``, ``aoscx_port_access_lldp_group``, ``aoscx_captive_portal_profile`` and ``aoscx_class``
@@ -54,13 +55,14 @@ Bugfixes
 - Fix ``aoscx_acl`` not applying changed attributes when updating an existing ACL entry
 - Fix ``aoscx_vrf`` creating a VRF when reading it failed with an error other than 404 by legalla
 - Fix ``aoscx_checkpoint`` failing with a generic 400 error when a checkpoint with the same content already exists, it now returns ``changed=false`` with the ``identical_checkpoint`` name when the new ``find_identical`` option is enabled, and fails with a dedicated message on a real name conflict
+- Fix the ``aoscx`` connection plugin ignoring ``validate_certs``, which made every module fail with ``CERTIFICATE_VERIFY_FAILED`` on switches with a self-signed certificate under ``pyaoscx`` 2.7.0, even when set to ``false`` by ed6869
 
 Community Contributions
 -----------------------
 
 - alagoutte: #91
 - legalla: #253, #254, #255, #256, #257, #258, #273, #274
-- ed6869: #142, #143, #144, #145, #146, #147, #149, #150, #151, #152, #153, #154, #155, #156, #157, #158, #159, #160, #161, #162, #163, #165, #167, #169, #171, #173, #175, #177, #179, #181, #183, #185, #211, #212, #213, #217, #218, #219, #221, #223, #224, #227, #229, #231, #235, #237
+- ed6869: #142, #143, #144, #145, #146, #147, #149, #150, #151, #152, #153, #154, #155, #156, #157, #158, #159, #160, #161, #162, #163, #165, #167, #169, #171, #173, #175, #177, #179, #181, #183, #185, #211, #212, #213, #217, #218, #219, #221, #223, #224, #227, #229, #231, #235, #237, #294
 
 v4.5.2
 ======

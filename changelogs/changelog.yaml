@@ -127,9 +127,11 @@ releases:
       - Fix ``aoscx_acl`` not applying changed attributes when updating an existing ACL entry
       - Fix ``aoscx_vrf`` creating a VRF when reading it failed with an error other than 404 by legalla
       - Fix ``aoscx_checkpoint`` failing with a generic 400 error when a checkpoint with the same content already exists, it now returns ``changed=false`` with the ``identical_checkpoint`` name when the new ``find_identical`` option is enabled, and fails with a dedicated message on a real name conflict
+      - Fix the ``aoscx`` connection plugin ignoring ``validate_certs``, which made every module fail with ``CERTIFICATE_VERIFY_FAILED`` on switches with a self-signed certificate under ``pyaoscx`` 2.7.0, even when set to ``false`` by ed6869
       major_changes:
       - Update the default REST API version of the ``aoscx`` connection plugin from 10.04 to 10.13 and accept REST API versions 10.13, 10.16, 10.17 and ``latest``
       - Update the minimum supported AOS-CX firmware version from 10.04 to 10.13
+      - Require ``pyaoscx`` 2.7.0 or later. The ``aoscx`` connection plugin now verifies the switch TLS certificate by default, set ``ansible_aoscx_validate_certs`` to ``false`` for switches with a self-signed certificate
       - New AAA modules ``aoscx_aaa``, ``aoscx_aaa_accounting``, ``aoscx_aaa_server_group``, ``aoscx_aaa_server_group_prio``, ``aoscx_radius_server``, ``aoscx_tacacs_server`` and ``aoscx_radius_config_attribute``
       - New RADIUS dynamic authorization and proxy modules ``aoscx_radius_dynamic_authorization``, ``aoscx_radius_dynamic_authorization_client``, ``aoscx_radius_dynauth_proxy_server``, ``aoscx_radius_dynauth_proxy_client_group``, ``aoscx_radius_dynauth_proxy_profile``, ``aoscx_radius_proxy_client_group`` and ``aoscx_radius_proxy_profile``
       - New Port Access modules ``aoscx_port_access``, ``aoscx_port_access_interface``, ``aoscx_port_access_auth``, ``aoscx_port_access_role``, ``aoscx_port_access_policy``, ``aoscx_port_access_gbp``, ``aoscx_port_access_abp``, ``aoscx_port_access_vlan_group``, ``aoscx_port_access_cdp_group``, ``aoscx_port_access_lldp_group``, ``aoscx_captive_portal_profile`` and ``aoscx_class``
@@ -157,4 +159,4 @@ releases:
       - Report features not supported by the switch with an explicit message, including the HTTP code, platform, firmware and REST API version, in ``aoscx_vrf``, ``aoscx_upload_config`` and the new BGP, route map and VXLAN modules by legalla
       - Remove the unused ``tcp_*`` flag suboptions from the ``aoscx_acl`` documentation, use ``tcp_flags`` instead
       release_summary: Over 70 new modules covering AAA, Port Access, routing, EVPN and VXLAN, monitoring and system features, new options on existing modules and bugfixes, with community contributions
-    release_date: '2026-12-21'
+    release_date: '2026-12-22'

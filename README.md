@@ -120,14 +120,13 @@ The variables that should be defined in your inventory for your AOS-CX host are:
 * `ansible_user`: Username for switch in `plaintext` format
 * `ansible_password`: Password for switch in `plaintext` format
 * `ansible_network_os`: Must always be set to `arubanetworks.aoscx.aoscx`
-* `ansible_connection`: Set to `arubanetworks.aoscx.aoscx` to use REST API [modules](#pyaoscx-modules), to `network_cli` to use SSH/CLI modules, and to `httpapi` for legacy implementation of REST API modules.
+* `ansible_connection`: Set to `arubanetworks.aoscx.aoscx` to use REST API [modules](#pyaoscx-modules), to `network_cli` to use SSH/CLI modules.
   * See [below](#using-both-rest-api-and-sshcli-modules-on-a-host) for info on using both REST API modules and SSH/CLI modules on a host
   * See [below](#pyaoscx-modules) for info on our new pyaoscx implementation of the AOS-CX Ansible modules that will be the standard moving forward
-* `ansible_httpapi_use_ssl`: (Only required for REST API modules) Must always be `True` as AOS-CX uses port 443 for REST
-* `ansible_httpapi_validate_certs`: (Only required for REST API modules) Set `True` or `False` depending on if Ansible should attempt to validate certificates
 * `ansible_acx_no_proxy`: Set to `True` or `False` depending if Ansible should bypass environment proxies to connect to AOS-CX, required.
-* `ansible_aoscx_validate_certs`: Set to `True` or `False` depending if Ansible should bypass validating certificates to connect to AOS-CX. Only required when `ansible_connection` is set to `arubanetworks.aoscx.aoscx`
+* `ansible_aoscx_validate_certs`: Set to `True` (default) to verify the switch TLS certificate, or `False` to skip verification (needed for self-signed certificates). Only required when `ansible_connection` is set to `arubanetworks.aoscx.aoscx`
 * `ansible_aoscx_use_proxy`: Set to `True` or `False` depending if Ansible should bypass environment proxies to connect to AOS-CX. Only required when `ansible_connection` is set to `arubanetworks.aoscx.aoscx`.
+* `ansible_aoscx_rest_version`: (Optional) REST API version to use. Defaults to `10.13`; `10.04`, `10.08`, `10.09`, `10.16`, `10.17` and `latest` can also be used. Some modules require a minimum version, such as `10.13` or later for IPFIX and Traffic Insight, or `10.16` for IP SLA, MACsec, Port Access and AAA server modules; check each module's documentation. Can also be set with the `ANSIBLE_AOSCX_REST_VERSION` environment variable.
 
 
 
